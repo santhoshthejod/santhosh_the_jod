@@ -304,8 +304,13 @@ function speakOld(t,g,cb){spTok++;const k=spTok;let done=false;const fin=()=>{if
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ta-IN';const v=pickV(g);if(v)u.voice=v;u.pitch=g==='m'?.7:1.4;u.rate=.95;u.volume=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){}
  setTimeout(fin,Math.max(3000,t.length*150+2500))}
 function vst(s){$('vs').textContent=s}
+// முதல் தொடுதலிலேயே குரலைத் திறக்கவும் (மொபைல் ப்ரவுசர் விதி)
+let vOK=false,vWarn=false;
+function vUnlock(){if(vOK)return;vOK=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);lv()}catch(e){}}
+['pointerup','touchend','click','keydown'].forEach(n=>addEventListener(n,vUnlock,true));
+function vCheck(){if(vWarn)return;let m='';if(!window.speechSynthesis)m='🔇 இங்கே குரல் வசதி இல்லை. Chrome-ல் திறக்கவும்';else if(!VO.length&&speechSynthesis.getVoices().length)m='🔇 போனில் தமிழ் குரல் இல்லை. Text-to-speech-ல் தமிழைப் பதிவிறக்கவும்';if(m){vWarn=true;vst(m);if(started)msg(m,5000)}}
 function speak(t,g,cb){spTok++;const k=spTok;let done=false;const fin=()=>{if(done||k!==spTok)return;done=true;cb()};
- try{const S=window.speechSynthesis;lv();if(S.speaking||S.pending)S.cancel();S.resume();
+ try{lv();vCheck();const S=window.speechSynthesis;if(S.speaking||S.pending)S.cancel();S.resume();
   const parts=(t.match(/[^.!?…,;]+[.!?…,;]*/g)||[t]).map(s=>s.trim()).filter(Boolean);let i=0;
   const next=()=>{if(k!==spTok)return;if(i>=parts.length)return fin();const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ta-IN';const v=pickV(g);if(v)u.voice=v;u.pitch=PT||(g==='m'?.6:1.5);u.rate=PR||.9;u.volume=1;u.onend=next;u.onerror=e=>{vst('குரல் பிழை: '+(e.error||'?'));next()};window._u=u;S.speak(u)};
   setTimeout(next,80)}catch(e){vst('குரல் வசதி இல்லை')}
@@ -503,7 +508,7 @@ const zLampM=new THREE.MeshBasicMaterial({color:0x404040});
 {const n=144,po=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.22,7,5),new THREE.MeshLambertMaterial({color:0x333a44}),n),bu=new THREE.InstancedMesh(new THREE.SphereGeometry(.7,6,4),zLampM,n),m4=new THREE.Matrix4();let k=0;for(let a=-6;a<=5;a++)for(let b=-6;b<=5;b++){const x=30+60*a-6.5,z=30+60*b-6.5;m4.makeTranslation(x,3.5,z);po.setMatrixAt(k,m4);m4.makeTranslation(x,7.2,z);bu.setMatrixAt(k++,m4)}po.frustumCulled=bu.frustumCulled=false;scene.add(po,bu)}
 const zNF=()=>{const i=Math.floor(zP),u=zP-i;return i===3?.1+.3*u:i===4?.4+.6*u:i===5?1-u*u*(3-2*u):0};
 function zSun(p){let e,a;if(p<3.6){const q=p/3.6;e=3+62*Math.sin(Math.PI*q);a=-.3-1.9*q}else{const q=(p-3.6)/2.4;e=3+34*Math.sin(Math.PI*q);a=-2.2+1.9*q}e*=Math.PI/180;zSD.set(Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)).normalize()}
-function zTod(dt){const _o=Math.floor(zP);zP=zM==='auto'?(zP+dt/24)%6:zM==='day'?2:5;const i=Math.floor(zP),u0=zP-i,u=u0*u0*(3-2*u0),A=zK[i],B=zK[(i+1)%6];if(zM==='auto'&&started&&i===0&&_o===5)msg('🌅 சூரிய உதயம் · புதிய நாள்',2200),f=k=>A[k]+(B[k]-A[k])*u,sm=sky.material.uniforms;
+function zTod(dt){const _o=Math.floor(zP);zP=zM==='auto'?(zP+dt/24)%6:zM==='day'?2:5;const i=Math.floor(zP),u0=zP-i,u=u0*u0*(3-2*u0),A=zK[i],B=zK[(i+1)%6];if(zM==='auto'&&started&&i===0&&_o===5)msg('🌅 சூரிய உதயம் · புதிய நாள்',2200);const f=k=>A[k]+(B[k]-A[k])*u,sm=sky.material.uniforms;
  zL(sm.ca.value,A[0],B[0],u);zL(sm.cb.value,A[1],B[1],u);zL(scene.fog.color,A[2],B[2],u);scene.background.copy(scene.fog.color);zL(hemi.color,A[3],B[3],u);zL(hemi.groundColor,A[4],B[4],u);hemi.intensity=f(5);zL(sun.color,A[6],B[6],u);sun.intensity=f(7);ren.toneMappingExposure=f(8);zL(sdisc.material.color,A[9],B[9],u);zSun(zP);const nf=zNF();zLampM.color.setRGB(.25+nf*.75,.25+nf*.66,.25+nf*.28)}
 const zTL={auto:'🌗<br>ஆட்டோ',day:'☀️<br>பகல்',night:'🌙<br>இரவு'};
 function zSet(m){zM=m;$('bTime').innerHTML=zTL[m];msg(m==='auto'?'🌗 ஆட்டோ: காலை → வெயில் → மாலை → இரவு':m==='day'?'☀️ பகல்':'🌙 இரவு',1800)}
